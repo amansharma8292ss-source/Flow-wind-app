@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowMind – AI Productivity Companion</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f3; color: #1a1a18; min-height: 100vh; }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; background: #fff; border-right: 1px solid #e0dfd8; display: flex; flex-direction: column; flex-shrink: 0; }
+  .logo { padding: 20px 16px 12px; border-bottom: 1px solid #e0dfd8; }
+  .logo h1 { font-size: 17px; font-weight: 600; color: #1a1a18; }
+  .logo p { font-size: 11px; color: #888; margin-top: 2px; }
+  .nav { padding: 8px; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: #555; margin-bottom: 2px; }
+  .nav-item:hover { background: #f5f5f3; color: #1a1a18; }
+  .nav-item.active { background: #e6f1fb; color: #185fa5; font-weight: 600; }
+  .nav-item .badge { margin-left: auto; background: #e24b4a; color: white; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; }
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .topbar { padding: 16px 24px; border-bottom: 1px solid #e0dfd8; background: #fff; display: flex; align-items: center; gap: 12px; }
+  .topbar h2 { font-size: 16px; font-weight: 600; flex: 1; }
+  .topbar-actions { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid #b0afa8; background: transparent; color: #1a1a18; }
+  .btn:hover { background: #f5f5f3; }
+  .btn-primary { background: #378add; color: white; border-color: transparent; }
+  .btn-primary:hover { background: #185fa5; }
+  .btn-ai { background: #eeedfe; color: #534ab7; border-color: #afa9ec; }
+  .btn-ai:hover { background: #dedcfd; }
+  .content { padding: 20px 24px; flex: 1; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border: 1px solid #e0dfd8; border-radius: 12px; padding: 14px 16px; }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+  .stat-value { font-size: 22px; font-weight: 600; }
+  .stat-sub { font-size: 11px; color: #888; margin-top: 3px; }
+  .cols { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  .card { background: #fff; border: 1px solid #e0dfd8; border-radius: 12px; padding: 16px; }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 600; flex: 1; }
+  .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e0dfd8; cursor: pointer; }
+  .task-item:last-child { border-bottom: none; }
+  .task-check { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b0afa8; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; }
+  .task-check.done { background: #639922; border-color: #639922; color: white; font-size: 11px; }
+  .task-body { flex: 1; }
+  .task-name { font-size: 13.5px; margin-bottom: 3px; }
+  .task-name.done { text-decoration: line-through; color: #888; }
+  .task-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+  .tag-urgent { background: #fcebeb; color: #a32d2d; }
+  .tag-high { background: #faeeda; color: #854f0b; }
+  .tag-medium { background: #e6f1fb; color: #185fa5; }
+  .tag-low { background: #eaf3de; color: #3b6d11; }
+  .task-due { font-size: 11px; color: #888; }
+  .task-due.overdue { color: #a32d2d; font-weight: 600; }
+  .task-ai-tip { font-size: 11px; color: #534ab7; background: #eeedfe; padding: 2px 7px; border-radius: 4px; }
+  .add-task { display: flex; gap: 8px; margin-bottom: 16px; }
+  .add-task input { flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid #b0afa8; font-size: 13px; background: #f5f5f3; color: #1a1a18; outline: none; }
+  .add-task input:focus { border-color: #85b7eb; }
+  .ai-panel { display: flex; flex-direction: column; gap: 14px; }
+  .ai-chat { background: #fff; border: 1px solid #afa9ec; border-radius: 12px; padding: 14px; }
+  .ai-chat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .ai-badge { width: 28px; height: 28px; border-radius: 50%; background: #eeedfe; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #534ab7; font-weight: 600; }
+  .ai-chat-title { font-size: 13px; font-weight: 600; color: #534ab7; flex: 1; }
+  .ai-status { font-size: 10px; color: #888; }
+  .messages { min-height: 160px; max-height: 240px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; max-width: 95%; }
+  .msg-ai { background: #eeedfe; color: #1a1a18; align-self: flex-start; }
+  .msg-user { background: #378add; color: white; align-self: flex-end; }
+  .msg-thinking { background: #f5f5f3; color: #888; align-self: flex-start; font-style: italic; font-size: 12px; }
+  .ai-input-row { display: flex; gap: 6px; }
+  .ai-input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid #afa9ec; font-size: 12.5px; background: #f5f5f3; color: #1a1a18; outline: none; }
+  .btn-send { padding: 7px 14px; background: #534ab7; color: white; border: none; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .btn-send:hover { background: #3c3489; }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .suggestion { font-size: 11px; padding: 3px 8px; background: #f5f5f3; border: 1px solid #e0dfd8; border-radius: 20px; cursor: pointer; color: #555; }
+  .suggestion:hover { background: #eeedfe; border-color: #afa9ec; color: #534ab7; }
+  .progress-card .goal-item { margin-bottom: 14px; }
+  .goal-label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
+  .goal-pct { font-weight: 600; }
+  .progress-bar { height: 6px; background: #f5f5f3; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .fill-accent { background: #378add; }
+  .fill-success { background: #639922; }
+  .fill-pro { background: #534ab7; }
+  .fill-warning { background: #ef9f27; }
+  .overdue-banner { background: #fcebeb; border: 1px solid #f09595; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: #a32d2d; display: flex; align-items: center; gap: 8px; }
+  .empty { text-align: center; padding: 24px; color: #888; font-size: 13px; }
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; padding: 24px; width: 420px; max-width: 95vw; }
+  .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .form-input { width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid #b0afa8; font-size: 13px; background: #f5f5f3; color: #1a1a18; outline: none; font-family: inherit; }
+  .form-input:focus { border-color: #85b7eb; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  @media (max-width: 700px) {
+    .cols { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <h1>&#x26A1; FlowMind</h1>
+      <p>AI Productivity Companion</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active">&#x1F4CB; Tasks <span class="badge" id="overdue-badge">0</span></div>
+      <div class="nav-item">&#x1F4C5; Calendar</div>
+      <div class="nav-item">&#x1F4C8; Habits &amp; Goals</div>
+      <div class="nav-item">&#x2728; AI Planner</div>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <h2>Today's Overview</h2>
+      <div class="topbar-actions">
+        <button class="btn btn-ai" onclick="analyzeAll()">&#x2728; AI Prioritize</button>
+        <button class="btn btn-primary" onclick="openModal()">+ Add Task</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Tasks Total</div>
+          <div class="stat-value" style="color:#185fa5" id="stat-total">0</div>
+          <div class="stat-sub">across all priorities</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value" style="color:#3b6d11" id="stat-done">0</div>
+          <div class="stat-sub" id="stat-pct">0% completion rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Overdue</div>
+          <div class="stat-value" style="color:#a32d2d" id="stat-overdue">0</div>
+          <div class="stat-sub">needs attention</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">AI Insights</div>
+          <div class="stat-value" style="color:#534ab7" id="stat-ai">Ready</div>
+          <div class="stat-sub">ask your assistant</div>
+        </div>
+      </div>
+      <div class="cols">
+        <div>
+          <div id="overdue-alert" style="display:none" class="overdue-banner">
+            &#x26A0; <span id="overdue-text"></span>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Tasks</span>
+              <select style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid #e0dfd8;background:#f5f5f3;color:#555;" id="filter-select" onchange="renderTasks()">
+                <option value="all">All</option>
+                <option value="urgent">Urgent</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+                <option value="pending">Pending only</option>
+              </select>
+            </div>
+            <div class="add-task">
+              <input type="text" id="quick-add" placeholder="Quick add — type a task and press Enter..." onkeydown="if(event.key==='Enter') quickAdd()">
+              <button class="btn" onclick="quickAdd()">+ Add</button>
+            </div>
+            <div id="task-list"></div>
+          </div>
+        </div>
+        <div class="ai-panel">
+          <div class="ai-chat">
+            <div class="ai-chat-header">
+              <div class="ai-badge">AI</div>
+              <div class="ai-chat-title">AI Assistant</div>
+              <div class="ai-status" id="ai-status">Ready</div>
+            </div>
+            <div class="messages" id="messages"></div>
+            <div class="suggestions">
+              <span class="suggestion" onclick="askAI('What should I focus on right now?')">What to focus on?</span>
+              <span class="suggestion" onclick="askAI('Help me break down my tasks into smaller steps')">Break down tasks</span>
+              <span class="suggestion" onclick="askAI('I feel overwhelmed. Help me prioritize.')">Feeling overwhelmed</span>
+              <span class="suggestion" onclick="askAI('How should I schedule my day?')">Schedule my day</span>
+            </div>
+            <div class="ai-input-row">
+              <input class="ai-input" id="ai-input" placeholder="Ask your AI assistant..." onkeydown="if(event.key==='Enter') sendMsg()">
+              <button class="btn-send" id="send-btn" onclick="sendMsg()">Send</button>
+            </div>
+          </div>
+          <div class="card progress-card">
+            <div class="card-header"><span class="card-title">Weekly Goals</span></div>
+            <div class="goal-item">
+              <div class="goal-label"><span>Tasks completed</span><span class="goal-pct" id="g1-pct">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill fill-accent" id="g1-bar" style="width:0%"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="goal-label"><span>Deep work hours</span><span class="goal-pct">60%</span></div>
+              <div class="progress-bar"><div class="progress-fill fill-success" style="width:60%"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="goal-label"><span>Habit streak</span><span class="goal-pct">80%</span></div>
+              <div class="progress-bar"><div class="progress-fill fill-pro" style="width:80%"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="goal-label"><span>Inbox zero</span><span class="goal-pct">40%</span></div>
+              <div class="progress-bar"><div class="progress-fill fill-warning" style="width:40%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3>Add new task</h3>
+    <div class="form-row">
+      <div class="form-label">Task name</div>
+      <input class="form-input" id="task-name" placeholder="What needs to get done?">
+    </div>
+    <div class="form-row">
+      <div class="form-label">Priority</div>
+      <select class="form-input" id="task-priority">
+        <option value="urgent">Urgent</option>
+        <option value="high">High</option>
+        <option value="medium" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-label">Due date</div>
+      <input class="form-input" id="task-due" type="date">
+    </div>
+    <div class="form-row">
+      <div class="form-label">Category</div>
+      <select class="form-input" id="task-cat">
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Learning">Learning</option>
+        <option value="Health">Health</option>
+        <option value="Finance">Finance</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const todayDate = new Date();
+todayDate.setHours(0,0,0,0);
+const fmt = d => d.toISOString().split('T')[0];
+const todayStr = fmt(todayDate);
+const yesterdayStr = fmt(new Date(todayDate - 86400000));
+const tomorrowStr = fmt(new Date(todayDate.getTime() + 86400000));
+
+let tasks = [
+  { id:1, name:"Prepare Q3 financial report", priority:"urgent", due:yesterdayStr, done:false, cat:"Work", aiTip:"Overdue! Start now." },
+  { id:2, name:"Submit project proposal", priority:"high", due:todayStr, done:false, cat:"Work", aiTip:"Due today — block 2h" },
+  { id:3, name:"Team meeting preparation", priority:"medium", due:todayStr, done:true, cat:"Work" },
+  { id:4, name:"Pay electricity bill", priority:"high", due:tomorrowStr, done:false, cat:"Finance", aiTip:"Set a 5-min reminder" },
+  { id:5, name:"Review flashcards", priority:"low", due:tomorrowStr, done:false, cat:"Learning" },
+  { id:6, name:"30-min workout", priority:"medium", due:todayStr, done:false, cat:"Health" },
+];
+let nextId = 7;
+
+let aiMessages = [
+  { role:"assistant", text:"Hi! I'm your AI productivity companion. I can help you prioritize tasks, plan your day, and keep you on track. What would you like help with?" }
+];
+
+function renderMessages() {
+  const el = document.getElementById('messages');
+  el.innerHTML = aiMessages.map(m =>
+    m.role === 'thinking'
+      ? '<div class="msg msg-thinking">Thinking…</div>'
+      : '<div class="msg msg-' + (m.role === 'assistant' ? 'ai' : 'user') + '">' + m.text + '</div>'
+  ).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderTasks() {
+  const filter = document.getElementById('filter-select').value;
+  let filtered = tasks;
+  if (filter === 'pending') filtered = tasks.filter(t => !t.done);
+  else if (filter !== 'all') filtered = tasks.filter(t => t.priority === filter);
+
+  const pOrder = {urgent:0, high:1, medium:2, low:3};
+  filtered = [...filtered].sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.due < b.due) return -1;
+    if (a.due > b.due) return 1;
+    return pOrder[a.priority] - pOrder[b.priority];
+  });
+
+  const el = document.getElementById('task-list');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty">No tasks here. Add one above!</div>';
+  } else {
+    el.innerHTML = filtered.map(t => {
+      const overdue = !t.done && t.due < todayStr;
+      const dueLabel = t.due === todayStr ? 'Due today' : t.due === yesterdayStr ? 'Yesterday' : t.due === tomorrowStr ? 'Tomorrow' : t.due;
+      return '<div class="task-item" onclick="toggleTask(' + t.id + ')">' +
+        '<div class="task-check ' + (t.done ? 'done' : '') + '">' + (t.done ? '&#x2713;' : '') + '</div>' +
+        '<div class="task-body">' +
+          '<div class="task-name ' + (t.done ? 'done' : '') + '">' + t.name + '</div>' +
+          '<div class="task-meta">' +
+            '<span class="tag tag-' + t.priority + '">' + t.priority + '</span>' +
+            '<span class="tag" style="background:#f5f5f3;color:#888">' + t.cat + '</span>' +
+            '<span class="task-due ' + (overdue ? 'overdue' : '') + '">' + dueLabel + '</span>' +
+            (t.aiTip && !t.done ? '<span class="task-ai-tip">&#x2736; ' + t.aiTip + '</span>' : '') +
+          '</div>' +
+        '</div></div>';
+    }).join('');
+  }
+  updateStats();
+}
+
+function updateStats() {
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const overdue = tasks.filter(t => !t.done && t.due < todayStr).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-overdue').textContent = overdue;
+  document.getElementById('overdue-badge').textContent = overdue;
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+  document.getElementById('stat-pct').textContent = pct + '% completion rate';
+  document.getElementById('g1-pct').textContent = pct + '%';
+  document.getElementById('g1-bar').style.width = pct + '%';
+  const alert = document.getElementById('overdue-alert');
+  if (overdue > 0) {
+    alert.style.display = 'flex';
+    document.getElementById('overdue-text').textContent = overdue + ' overdue task' + (overdue > 1 ? 's' : '') + ' need your attention.';
+  } else {
+    alert.style.display = 'none';
+  }
+}
+
+function toggleTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; renderTasks(); }
+}
+
+function quickAdd() {
+  const input = document.getElementById('quick-add');
+  const name = input.value.trim();
+  if (!name) return;
+  tasks.push({ id:nextId++, name, priority:'medium', due:todayStr, done:false, cat:'Work' });
+  input.value = '';
+  renderTasks();
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); document.getElementById('task-due').value = todayStr; }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function addTask() {
+  const name = document.getElementById('task-name').value.trim();
+  if (!name) return;
+  tasks.push({ id:nextId++, name, priority:document.getElementById('task-priority').value, due:document.getElementById('task-due').value||todayStr, done:false, cat:document.getElementById('task-cat').value });
+  document.getElementById('task-name').value = '';
+  closeModal();
+  renderTasks();
+}
+
+async function askAI(question) {
+  document.getElementById('ai-input').value = question;
+  await sendMsg();
+}
+
+async function analyzeAll() {
+  const summary = tasks.filter(t => !t.done).map(t => '- ' + t.name + ' (' + t.priority + ', due: ' + t.due + ')').join('\n');
+  await askAI('Analyze these tasks and give me prioritization advice:\n' + summary);
+}
+
+async function sendMsg() {
+  const input = document.getElementById('ai-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  const taskContext = tasks.map(t => (t.done ? '✓' : '○') + ' [' + t.priority + '] ' + t.name + ' – due ' + t.due + ' (' + t.cat + ')').join('\n');
+
+  aiMessages.push({ role:'user', text });
+  aiMessages.push({ role:'thinking', text:'' });
+  renderMessages();
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  document.getElementById('ai-status').textContent = 'Thinking...';
+
+  const systemPrompt = 'You are FlowMind, an expert AI productivity companion. Help users manage tasks and stay on track.\n\nCurrent task list:\n' + taskContext + '\n\nToday: ' + todayStr + '\n\nBe concise and actionable. Under 100 words. Use bullet points for lists.';
+
+  const history = aiMessages.filter(m => m.role !== 'thinking').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text }));
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, system:systemPrompt, messages:history })
+    });
+    const data = await resp.json();
+    const reply = data.content?.map(c => c.text||'').join('') || 'Sorry, something went wrong.';
+    aiMessages = aiMessages.filter(m => m.role !== 'thinking');
+    aiMessages.push({ role:'assistant', text:reply });
+  } catch(e) {
+    aiMessages = aiMessages.filter(m => m.role !== 'thinking');
+    aiMessages.push({ role:'assistant', text:"I'm having trouble connecting right now. Please try again." });
+  }
+
+  renderMessages();
+  btn.disabled = false;
+  document.getElementById('ai-status').textContent = 'Ready';
+}
+
+renderTasks();
+renderMessages();
+</script>
+</body>
+</html>
